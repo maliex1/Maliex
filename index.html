@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Flash USDT Tool — Multi-Network Flash Sender</title>
+  <link rel="stylesheet" href="style.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"/>
+  <style>
+    .sender-launch{display:flex;align-items:center;justify-content:center;padding:3rem 1rem}
+    .sender-launch-card{background:var(--bg2);border:1px solid var(--border);border-radius:20px;padding:2rem;text-align:center;max-width:560px;width:100%}
+    .sender-launch-icon{width:72px;height:72px;border-radius:20px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:2rem;margin:0 auto 1rem}
+    .sender-launch-card h2{font-size:1.35rem;margin-bottom:0.5rem}
+    .sender-launch-card p{color:var(--text-muted);margin-bottom:1.5rem}
+    .sender-payment-update{display:none}
+    .payment-modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.72);backdrop-filter:blur(8px);z-index:600;padding:1rem}
+    .payment-modal.open{display:flex}
+    .payment-modal .pay-card{max-width:560px;width:100%;max-height:90vh;overflow:auto}
+    .sender-layout{display:none}
+    .sender-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(320px,0.85fr);gap:1rem}
+    @media (max-width: 980px){
+      .sender-grid{grid-template-columns:1fr}
+      .amount-row{flex-direction:column;align-items:stretch}
+      .slider-row{display:flex;flex-direction:column;align-items:stretch}
+      .two-col{grid-template-columns:1fr}
+      .network-selector,.token-selector,.quick-amounts{justify-content:flex-start}
+    }
+  </style>
+</head>
+<body>
+<script src="auth.js"></script>
+<script>
+  // Auth guard — runs before page renders
+  (function(){
+    const s = getSession();
+    if (!s) { window.location.href = 'auth.html'; throw ''; }
+    if (s.isAdmin) { window.location.href = 'admin.html'; throw ''; }
+  })();
+</script>
+
+<!-- SIDEBAR -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-mark">⚡</div>
+    <div class="logo-text">
+      <span class="logo-main">Flash</span>
+      <span class="logo-sub">USDT Tool</span>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <a class="nav-item active" data-tab="dashboard" onclick="switchTab('dashboard', this)">
+      <span class="nav-icon">⊞</span>
+      <span>Dashboard</span>
+    </a>
+    <a class="nav-item" data-tab="sender" onclick="switchTab('sender', this)">
+      <span class="nav-icon">⚡</span>
+      <span>Flash Sender</span>
+    </a>
+    <a class="nav-item" data-tab="history" onclick="switchTab('history', this)">
+      <span class="nav-icon">≡</span>
+      <span>Transaction Log</span>
+    </a>
+    <a class="nav-item" data-tab="wallets" onclick="switchTab('wallets', this)">
+      <span class="nav-icon">◈</span>
+      <span>Wallets</span>
+    </a>
+    <a class="nav-item" data-tab="config" onclick="switchTab('config', this)">
+      <span class="nav-icon">⚙</span>
+      <span>Config</span>
+    </a>
+    <a class="nav-item" data-tab="support" onclick="switchTab('support', this)">
+      <span class="nav-icon">💬</span>
+      <span>Support</span>
+    </a>
+    <a class="nav-item" data-tab="about" onclick="switchTab('about', this)">
+      <span class="nav-icon">ℹ</span>
+      <span>About</span>
+    </a>
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="connection-status">
+      <div class="dot dot-green pulse"></div>
+      <span id="sidebarUserName">Connected</span>
+    </div>
+    <div class="version-tag" id="sidebarUserEmail" style="margin-bottom:0.5rem"></div>
+    <button onclick="logout()" style="background:none;border:1px solid var(--border);border-radius:8px;color:var(--text-muted);padding:6px 12px;font-size:0.78rem;cursor:pointer;font-family:var(--font);width:100%;transition:all 0.2s" onmouseover="this.style.borderColor='var(--red)';this.style.color='var(--red)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--text-muted)'">Sign Out</button>
+  </div>
+</aside>
+
+<!-- TOPBAR (mobile) -->
+<header class="topbar" id="topbar">
+  <button class="hamburger" id="hamburger" onclick="toggleSidebar()">
+    <span></span><span></span><span></span>
+  </button>
+  <div class="topbar-logo">⚡ Flash USDT Tool</div>
+  <div class="topbar-status">
+    <div class="dot dot-green"></div>
+  </div>
+</header>
+
+<!-- MAIN CONTENT -->
+<main class="main" id="main">
+
+  <!-- ====== DASHBOARD ====== -->
+  <div class="tab-panel active" id="tab-dashboard">
+    <div class="page-header">
+      <h1>Dashboard</h1>
+      <p>Multi-network Flash Transaction Tool — Educational &amp; Viewing Purposes Only</p>
+    </div>
+
+    <!-- Activation status banner (populated by app.js) -->
+    <div id="activationBanner"></div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon" style="background:rgba(38,217,127,0.12);color:#26d97f">₮</div>
+        <div class="stat-info">
+          <div class="stat-value" id="stat-total">0</div>
+          <div class="stat-label">Total Simulations</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon" style="background:rgba(27,184,245,0.12);color:#1bb8f5">⚡</div>
+        <div class="stat-info">
+          <div class="stat-value" id="stat-volume">$0.00</div>
+          <div class="stat-label">Total Volume (sim)</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon" style="background:rgba(247,147,26,0.12);color:#f7931a">₿</div>
+        <div class="stat-info">
+          <div class="stat-value" id="stat-networks">3</div>
+          <div class="stat-label">Networks Supported</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon" style="background:rgba(168,85,247,0.12);color:#a855f7">✓</div>
+        <div class="stat-info">
+          <div class="stat-value" id="stat-success">100%</div>
+          <div class="stat-label">Success Rate</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Send -->
+    <div class="section-title">Quick Flash</div>
+    <div class="quick-grid">
+      <div class="quick-card" onclick="quickSend('USDT','ERC-20')">
+        <div class="quick-icon usdt-icon">₮</div>
+        <div class="quick-label">Flash USDT</div>
+        <div class="quick-sub">ERC-20 · Ethereum</div>
+      </div>
+      <div class="quick-card" onclick="quickSend('USDT','TRC-20')">
+        <div class="quick-icon trc-icon">₮</div>
+        <div class="quick-label">Flash USDT</div>
+        <div class="quick-sub">TRC-20 · Tron</div>
+      </div>
+      <div class="quick-card" onclick="quickSend('USDT','BEP-20')">
+        <div class="quick-icon bep-icon">₮</div>
+        <div class="quick-label">Flash USDT</div>
+        <div class="quick-sub">BEP-20 · BSC</div>
+      </div>
+      <div class="quick-card" onclick="quickSend('BTC','Bitcoin')">
+        <div class="quick-icon btc-icon">₿</div>
+        <div class="quick-label">Flash BTC</div>
+        <div class="quick-sub">Bitcoin Network</div>
+      </div>
+      <div class="quick-card" onclick="quickSend('ETH','ERC-20')">
+        <div class="quick-icon eth-icon">Ξ</div>
+        <div class="quick-label">Flash ETH</div>
+        <div class="quick-sub">Ethereum Network</div>
+      </div>
+      <div class="quick-card" onclick="switchTab('sender', document.querySelector('[data-tab=sender]'))">
+        <div class="quick-icon custom-icon">+</div>
+        <div class="quick-label">Custom Send</div>
+        <div class="quick-sub">Full Configuration</div>
+      </div>
+    </div>
+
+    <!-- Recent Activity -->
+    <div class="section-title" style="margin-top:2rem">Recent Activity</div>
+    <div class="activity-list" id="activityList">
+      <div class="empty-state">
+        <div class="empty-icon">⚡</div>
+        <p>No transactions yet. Use the Flash Sender to simulate your first transaction.</p>
+        <button class="btn-primary" onclick="switchTab('sender', document.querySelector('[data-tab=sender]'))">Open Flash Sender</button>
+      </div>
+    </div>
+
+    <!-- Network Status -->
+    <div class="section-title" style="margin-top:2rem">Network Status</div>
+    <div class="network-status-grid">
+      <div class="net-status-card">
+        <div class="net-status-header">
+          <div class="net-dot dot-green pulse"></div>
+          <span class="net-name">Ethereum (ERC-20)</span>
+        </div>
+        <div class="net-stats">
+          <div class="net-stat"><span>Gas Price</span><span class="mono" id="ethGas">--</span></div>
+          <div class="net-stat"><span>Block</span><span class="mono" id="ethBlock">--</span></div>
+          <div class="net-stat"><span>Status</span><span class="green">Operational</span></div>
+        </div>
+      </div>
+      <div class="net-status-card">
+        <div class="net-status-header">
+          <div class="net-dot dot-green pulse"></div>
+          <span class="net-name">Tron (TRC-20)</span>
+        </div>
+        <div class="net-stats">
+          <div class="net-stat"><span>Energy</span><span class="mono" id="tronEnergy">--</span></div>
+          <div class="net-stat"><span>Block</span><span class="mono" id="tronBlock">--</span></div>
+          <div class="net-stat"><span>Status</span><span class="green">Operational</span></div>
+        </div>
+      </div>
+      <div class="net-status-card">
+        <div class="net-status-header">
+          <div class="net-dot dot-green pulse"></div>
+          <span class="net-name">BSC (BEP-20)</span>
+        </div>
+        <div class="net-stats">
+          <div class="net-stat"><span>Gas Price</span><span class="mono" id="bscGas">--</span></div>
+          <div class="net-stat"><span>Block</span><span class="mono" id="bscBlock">--</span></div>
+          <div class="net-stat"><span>Status</span><span class="green">Operational</span></div>
+        </div>
+      </div>
+      <div class="net-status-card">
+        <div class="net-status-header">
+          <div class="net-dot dot-green pulse"></div>
+          <span class="net-name">Bitcoin Network</span>
+        </div>
+        <div class="net-stats">
+          <div class="net-stat"><span>Fee Rate</span><span class="mono" id="btcFee">--</span></div>
+          <div class="net-stat"><span>Block</span><span class="mono" id="btcBlock">--</span></div>
+          <div class="net-stat"><span>Status</span><span class="green">Operational</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== FLASH SENDER ====== -->
+  <div class="tab-panel" id="tab-sender">
+    <div class="page-header">
+      <h1>Flash Sender</h1>
+      <p>Simulate multi-network flash transactions — for educational and viewing purposes only</p>
+    </div>
+
+    <div class="sender-launch" id="senderLaunch">
+      <div class="sender-launch-card">
+        <div class="sender-launch-icon">⚡</div>
+        <h2>Initialize Flash Sender</h2>
+        <p>Click Initialize to open the Flash Sender. Activated accounts proceed directly; unactivated accounts are guided through payment.</p>
+        <button class="send-btn" onclick="initializeFlashSender()"><span>⚡ Initialize</span></button>
+      </div>
+    </div>
+
+    <div class="sender-layout" id="senderLayout">
+      <div class="sender-grid">
+        <div class="form-card">
+          <!-- Token Selection -->
+          <div class="form-section">
+            <label class="form-label">Token</label>
+            <div class="token-selector" id="tokenSelector">
+              <button class="token-btn active" onclick="selectToken('USDT', this)">
+                <span class="tbtn-icon usdt-icon">₮</span>
+                <span>USDT</span>
+              </button>
+              <button class="token-btn" onclick="selectToken('BTC', this)">
+                <span class="tbtn-icon btc-icon">₿</span>
+                <span>BTC</span>
+              </button>
+              <button class="token-btn" onclick="selectToken('ETH', this)">
+                <span class="tbtn-icon eth-icon">Ξ</span>
+                <span>ETH</span>
+              </button>
+              <button class="token-btn" onclick="selectToken('LTC', this)">
+                <span class="tbtn-icon ltc-icon">Ł</span>
+                <span>LTC</span>
+              </button>
+              <button class="token-btn" onclick="selectToken('DOGE', this)">
+                <span class="tbtn-icon doge-icon">Ð</span>
+                <span>DOGE</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Network Selection -->
+          <div class="form-section">
+            <label class="form-label">Network / Standard</label>
+            <div class="network-selector" id="networkSelector">
+              <button class="net-btn active" onclick="selectNetwork(this)">ERC-20</button>
+              <button class="net-btn" onclick="selectNetwork(this)">TRC-20</button>
+              <button class="net-btn" onclick="selectNetwork(this)">BEP-20</button>
+              <button class="net-btn" onclick="selectNetwork(this)">Polygon</button>
+              <button class="net-btn" onclick="selectNetwork(this)">Arbitrum</button>
+              <button class="net-btn" onclick="selectNetwork(this)">Solana</button>
+            </div>
+          </div>
+
+          <!-- Recipient -->
+          <div class="form-section">
+            <label class="form-label">Recipient Wallet Address</label>
+            <div class="input-with-btn">
+              <input type="text" class="form-input mono-input" id="recipientAddr" placeholder="0x... or T... or bc1..." />
+              <button class="input-btn" onclick="pasteAddr()">Paste</button>
+            </div>
+            <div class="input-hint" id="addrHint"></div>
+          </div>
+
+          <!-- Amount -->
+          <div class="form-section">
+            <label class="form-label">Amount</label>
+            <div class="amount-row">
+              <div class="input-with-suffix">
+                <input type="number" class="form-input" id="amount" placeholder="0.00" min="0" step="any" oninput="updateAmountUSD()" />
+                <span class="input-suffix" id="amountSuffix">USDT</span>
+              </div>
+              <div class="amount-usd" id="amountUSD">≈ $0.00 USD</div>
+            </div>
+            <div class="quick-amounts">
+              <button onclick="setAmount(100)">$100</button>
+              <button onclick="setAmount(500)">$500</button>
+              <button onclick="setAmount(1000)">$1K</button>
+              <button onclick="setAmount(5000)">$5K</button>
+              <button onclick="setAmount(10000)">$10K</button>
+              <button onclick="setAmount(50000)">$50K</button>
+            </div>
+          </div>
+
+          <!-- Duration -->
+          <div class="form-section">
+            <label class="form-label">Flash Duration
+              <span class="label-hint">How many days the transaction appears in explorer</span>
+            </label>
+            <div class="slider-row">
+              <input type="range" class="form-slider" id="durationSlider" min="1" max="365" value="30" oninput="updateDuration()" />
+              <div class="slider-val" id="durationVal">30 days</div>
+            </div>
+          </div>
+
+          <!-- Gas Settings (collapsible) -->
+          <div class="form-section collapsible">
+            <button class="collapse-toggle" onclick="toggleCollapse('gasSettings', this)">
+              <span>⚙ Gas / Fee Settings</span>
+              <span class="toggle-arrow">▼</span>
+            </button>
+            <div class="collapse-body open" id="gasSettings">
+              <div class="two-col">
+                <div class="form-group">
+                  <label class="form-label-sm">Gas Price (Gwei)</label>
+                  <input type="number" class="form-input" id="gasPrice" value="20" min="1" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label-sm">Gas Limit</label>
+                  <input type="number" class="form-input" id="gasLimit" value="65000" min="21000" />
+                </div>
+              </div>
+              <div class="two-col" style="margin-top:0.75rem">
+                <div class="form-group">
+                  <label class="form-label-sm">Priority Fee (Gwei)</label>
+                  <input type="number" class="form-input" id="priorityFee" value="1.5" step="0.1" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label-sm">Max Fee (Gwei)</label>
+                  <input type="number" class="form-input" id="maxFee" value="25" step="0.1" />
+                </div>
+              </div>
+              <div class="gas-estimate">
+                Estimated Gas Cost: <span id="gasEstimate">~$0.82</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Block Confirmations -->
+          <div class="form-section collapsible">
+            <button class="collapse-toggle" onclick="toggleCollapse('confirmSettings', this)">
+              <span>🔗 Block Confirmations</span>
+              <span class="toggle-arrow">▼</span>
+            </button>
+            <div class="collapse-body open" id="confirmSettings">
+              <div class="two-col">
+                <div class="form-group">
+                  <label class="form-label-sm">Confirmations</label>
+                  <input type="number" class="form-input" id="confirmations" value="12" min="1" max="100"/>
+                </div>
+                <div class="form-group">
+                  <label class="form-label-sm">Explorer Visibility</label>
+                  <select class="form-input" id="explorerVisibility">
+                    <option value="etherscan">Etherscan</option>
+                    <option value="bscscan">BscScan</option>
+                    <option value="tronscan">TronScan</option>
+                    <option value="blockchain">Blockchain.com</option>
+                    <option value="mempool">Mempool.space</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-group" style="margin-top:0.75rem">
+                <label class="form-label-sm">Memo / Description (optional)</label>
+                <input type="text" class="form-input" id="memo" placeholder="Optional memo..." />
+              </div>
+            </div>
+          </div>
+
+          <!-- Advanced Options -->
+          <div class="form-section collapsible">
+            <button class="collapse-toggle" onclick="toggleCollapse('advancedSettings', this)">
+              <span>⊕ Advanced Options</span>
+              <span class="toggle-arrow">▼</span>
+            </button>
+            <div class="collapse-body" id="advancedSettings">
+              <div class="two-col">
+                <div class="form-group">
+                  <label class="form-label-sm">Flash Type</label>
+                  <select class="form-input" id="flashType">
+                    <option value="standard">Standard Flash</option>
+                    <option value="instant">Instant Flash</option>
+                    <option value="delayed">Delayed Flash</option>
+                    <option value="scheduled">Scheduled Flash</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label-sm">Spendable</label>
+                  <select class="form-input" id="spendable">
+                    <option value="yes">Yes — Tradeable</option>
+                    <option value="no">No — View Only</option>
+                  </select>
+                </div>
+              </div>
+              <div class="two-col" style="margin-top:0.75rem">
+                <div class="form-group">
+                  <label class="form-label-sm">Transferable</label>
+                  <select class="form-input" id="transferable">
+                    <option value="yes">Yes</option>
+                    <option value="no">No</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label-sm">Split Count</label>
+                  <input type="number" class="form-input" id="splitCount" value="1" min="1" max="10"/>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Disclaimer -->
+          <div class="disclaimer-box">
+            ⚠️ <strong>Educational / Simulation Only.</strong> This tool simulates flash transactions for viewing and testing purposes. No real funds are moved. Use responsibly.
+          </div>
+
+          <!-- Send Button -->
+          <button class="send-btn" id="sendBtn" onclick="initiateSend()">
+            <span id="sendBtnText">⚡ Initiate Flash Transaction</span>
+          </button>
+        </div>
+        <div class="summary-panel">
+          <div class="summary-card">
+          <div class="summary-title">Transaction Summary</div>
+          <div class="summary-rows">
+            <div class="summary-row"><span>Token</span><span id="sum-token" class="badge badge-green">USDT</span></div>
+            <div class="summary-row"><span>Network</span><span id="sum-network" class="badge badge-blue">ERC-20</span></div>
+            <div class="summary-row"><span>Amount</span><span id="sum-amount">—</span></div>
+            <div class="summary-row"><span>USD Value</span><span id="sum-usd">—</span></div>
+            <div class="summary-row"><span>Duration</span><span id="sum-duration">30 days</span></div>
+            <div class="summary-row"><span>Gas Price</span><span id="sum-gas">20 Gwei</span></div>
+            <div class="summary-row"><span>Confirmations</span><span id="sum-confirm">12</span></div>
+            <div class="summary-row"><span>Explorer</span><span id="sum-explorer">Etherscan</span></div>
+          </div>
+          <div class="summary-fee">
+            Estimated Network Fee: <strong id="sum-fee">~$0.82</strong>
+          </div>
+        </div>
+
+        <!-- Live TX Preview -->
+        <div class="summary-card" style="margin-top:1rem">
+          <div class="summary-title">Explorer Preview</div>
+          <div class="tx-preview">
+            <div class="tx-prev-row">
+              <span class="tx-prev-label">TxHash</span>
+              <span class="tx-prev-val mono" id="prev-hash">Generate to preview</span>
+            </div>
+            <div class="tx-prev-row">
+              <span class="tx-prev-label">Status</span>
+              <span class="tx-prev-val"><span class="badge badge-grey">Pending</span></span>
+            </div>
+            <div class="tx-prev-row">
+              <span class="tx-prev-label">Block</span>
+              <span class="tx-prev-val mono" id="prev-block">—</span>
+            </div>
+            <div class="tx-prev-row">
+              <span class="tx-prev-label">From</span>
+              <span class="tx-prev-val mono">0x0000...0000</span>
+            </div>
+            <div class="tx-prev-row">
+              <span class="tx-prev-label">To</span>
+              <span class="tx-prev-val mono" id="prev-to">—</span>
+            </div>
+            <div class="tx-prev-row">
+              <span class="tx-prev-label">Value</span>
+              <span class="tx-prev-val" id="prev-val">—</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Supported Wallets -->
+        <div class="summary-card" style="margin-top:1rem">
+          <div class="summary-title">Compatible Wallets</div>
+          <div class="wallet-chips">
+            <span class="wallet-chip">🔷 MetaMask</span>
+            <span class="wallet-chip">📒 Ledger</span>
+            <span class="wallet-chip">🚪 Exodus</span>
+            <span class="wallet-chip">🟡 OKX</span>
+            <span class="wallet-chip">👻 Phantom</span>
+            <span class="wallet-chip">🛡️ Trust Wallet</span>
+            <span class="wallet-chip">🔵 Coinbase</span>
+            <span class="wallet-chip">🟣 Bybit</span>
+          </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- Progress Overlay -->
+    <div class="tx-progress-overlay" id="txOverlay" style="display:none">
+      <div class="tx-progress-card">
+        <div class="tx-spinner" id="txSpinner">⚡</div>
+        <h3 id="txProgressTitle">Initiating Flash Transaction...</h3>
+        <div class="tx-progress-bar-wrap">
+          <div class="tx-progress-bar" id="txProgressBar" style="width:0%"></div>
+        </div>
+        <div class="tx-progress-steps" id="txSteps"></div>
+        <div class="tx-hash-display" id="txHashDisplay" style="display:none">
+          <div class="tx-hash-label">Transaction Hash</div>
+          <div class="tx-hash-val mono" id="txHashVal"></div>
+          <button class="btn-secondary" onclick="closeTxOverlay()" style="margin-top:1rem;width:100%">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== TRANSACTION LOG ====== -->
+  <div class="tab-panel" id="tab-history">
+    <div class="page-header">
+      <h1>Transaction Log</h1>
+      <p>All simulated flash transactions with full details and explorer links</p>
+    </div>
+    <div class="log-toolbar">
+      <div class="log-filters">
+        <button class="filter-btn active" onclick="filterTx('all', this)">All</button>
+        <button class="filter-btn" onclick="filterTx('USDT', this)">USDT</button>
+        <button class="filter-btn" onclick="filterTx('BTC', this)">BTC</button>
+        <button class="filter-btn" onclick="filterTx('ETH', this)">ETH</button>
+      </div>
+      <button class="btn-danger-sm" onclick="clearHistory()">Clear All</button>
+    </div>
+    <div class="tx-log-wrap">
+      <div class="tx-log-header">
+        <span>TxHash</span>
+        <span>Token</span>
+        <span>Network</span>
+        <span>Amount</span>
+        <span>Duration</span>
+        <span>Time</span>
+        <span>Status</span>
+      </div>
+      <div id="txLogBody">
+        <div class="empty-state">
+          <div class="empty-icon">≡</div>
+          <p>No transactions recorded yet. Use the Flash Sender to simulate transactions.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== WALLETS ====== -->
+  <div class="tab-panel" id="tab-wallets">
+    <div class="page-header">
+      <h1>Supported Wallets</h1>
+      <p>All compatible wallet applications for flash transaction delivery</p>
+    </div>
+    <div class="wallets-grid">
+      <div class="wallet-card">
+        <div class="wallet-card-icon mm">🦊</div>
+        <h3>MetaMask</h3>
+        <p>The most popular Ethereum wallet. Supports ERC-20, BEP-20 flash tokens.</p>
+        <div class="wallet-tags"><span>ERC-20</span><span>BEP-20</span><span>Polygon</span></div>
+        <div class="wallet-compat"><div class="dot dot-green"></div> Fully Compatible</div>
+      </div>
+      <div class="wallet-card">
+        <div class="wallet-card-icon ledger">📒</div>
+        <h3>Ledger</h3>
+        <p>Hardware wallet with highest security. Compatible with USDT, BTC, ETH flashes.</p>
+        <div class="wallet-tags"><span>ERC-20</span><span>TRC-20</span><span>BTC</span></div>
+        <div class="wallet-compat"><div class="dot dot-green"></div> Fully Compatible</div>
+      </div>
+      <div class="wallet-card">
+        <div class="wallet-card-icon exodus">🚪</div>
+        <h3>Exodus</h3>
+        <p>Desktop and mobile wallet supporting 260+ assets. Excellent flash visibility.</p>
+        <div class="wallet-tags"><span>USDT</span><span>BTC</span><span>ETH</span><span>LTC</span></div>
+        <div class="wallet-compat"><div class="dot dot-green"></div> Fully Compatible</div>
+      </div>
+      <div class="wallet-card">
+        <div class="wallet-card-icon okx">🟡</div>
+        <h3>OKX Wallet</h3>
+        <p>Multi-chain wallet from OKX exchange. Supports all major networks.</p>
+        <div class="wallet-tags"><span>ERC-20</span><span>BEP-20</span><span>TRC-20</span></div>
+        <div class="wallet-compat"><div class="dot dot-green"></div> Fully Compatible</div>
+      </div>
+      <div class="wallet-card">
+        <div class="wallet-card-icon phantom">👻</div>
+        <h3>Phantom</h3>
+        <p>Leading Solana wallet now supporting ETH and BTC. Great for flash demos.</p>
+        <div class="wallet-tags"><span>Solana</span><span>ETH</span><span>BTC</span></div>
+        <div class="wallet-compat"><div class="dot dot-green"></div> Compatible</div>
+      </div>
+      <div class="wallet-card">
+        <div class="wallet-card-icon trust">🛡️</div>
+        <h3>Trust Wallet</h3>
+        <p>Mobile-first multi-chain wallet by Binance. Wide token support.</p>
+        <div class="wallet-tags"><span>BEP-20</span><span>ERC-20</span><span>TRC-20</span></div>
+        <div class="wallet-compat"><div class="dot dot-green"></div> Fully Compatible</div>
+      </div>
+      <div class="wallet-card">
+        <div class="wallet-card-icon coinbase">🔵</div>
+        <h3>Coinbase Wallet</h3>
+        <p>Self-custody wallet from Coinbase. Supports ERC-20 and cross-chain assets.</p>
+        <div class="wallet-tags"><span>ERC-20</span><span>Polygon</span><span>Arbitrum</span></div>
+        <div class="wallet-compat"><div class="dot dot-green"></div> Compatible</div>
+      </div>
+      <div class="wallet-card">
+        <div class="wallet-card-icon bybit">🟣</div>
+        <h3>Bybit Web3</h3>
+        <p>Exchange-backed wallet with full DeFi support. BEP-20 optimized.</p>
+        <div class="wallet-tags"><span>BEP-20</span><span>ERC-20</span><span>BTC</span></div>
+        <div class="wallet-compat"><div class="dot dot-green"></div> Compatible</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== CONFIG ====== -->
+  <div class="tab-panel" id="tab-config">
+    <div class="page-header">
+      <h1>Configuration</h1>
+      <p>Manage network nodes, API keys, and global tool settings</p>
+    </div>
+
+    <div class="config-layout">
+      <div class="config-section-card">
+        <div class="config-section-title">🌐 RPC Nodes</div>
+        <div class="form-group">
+          <label class="form-label-sm">Ethereum RPC URL</label>
+          <input type="text" class="form-input mono-input" id="cfg-eth-rpc" value="https://mainnet.infura.io/v3/YOUR_KEY" />
+        </div>
+        <div class="form-group" style="margin-top:0.75rem">
+          <label class="form-label-sm">BSC RPC URL</label>
+          <input type="text" class="form-input mono-input" id="cfg-bsc-rpc" value="https://bsc-dataseed1.binance.org/" />
+        </div>
+        <div class="form-group" style="margin-top:0.75rem">
+          <label class="form-label-sm">Tron Full Node</label>
+          <input type="text" class="form-input mono-input" id="cfg-tron-rpc" value="https://api.trongrid.io" />
+        </div>
+        <div class="form-group" style="margin-top:0.75rem">
+          <label class="form-label-sm">Bitcoin Electrum Server</label>
+          <input type="text" class="form-input mono-input" id="cfg-btc-rpc" value="electrum.blockstream.info:50002" />
+        </div>
+      </div>
+
+      <div class="config-section-card">
+        <div class="config-section-title">🔑 API Keys</div>
+        <div class="form-group">
+          <label class="form-label-sm">Infura Project ID</label>
+          <input type="password" class="form-input mono-input" id="cfg-infura" placeholder="Enter Infura Project ID" />
+        </div>
+        <div class="form-group" style="margin-top:0.75rem">
+          <label class="form-label-sm">Etherscan API Key</label>
+          <input type="password" class="form-input mono-input" id="cfg-etherscan" placeholder="Enter Etherscan API Key" />
+        </div>
+        <div class="form-group" style="margin-top:0.75rem">
+          <label class="form-label-sm">TronGrid API Key</label>
+          <input type="password" class="form-input mono-input" id="cfg-trongrid" placeholder="Enter TronGrid API Key" />
+        </div>
+        <div class="form-group" style="margin-top:0.75rem">
+          <label class="form-label-sm">BscScan API Key</label>
+          <input type="password" class="form-input mono-input" id="cfg-bscscan" placeholder="Enter BscScan API Key" />
+        </div>
+      </div>
+
+      <div class="config-section-card">
+        <div class="config-section-title">⚙️ Global Settings</div>
+        <div class="form-group">
+          <label class="form-label-sm">Default Flash Duration (days)</label>
+          <input type="number" class="form-input" id="cfg-duration" value="30" min="1" max="365" />
+        </div>
+        <div class="form-group" style="margin-top:0.75rem">
+          <label class="form-label-sm">Default Gas Price (Gwei)</label>
+          <input type="number" class="form-input" id="cfg-gas" value="20" />
+        </div>
+        <div class="form-group" style="margin-top:0.75rem">
+          <label class="form-label-sm">Default Confirmations</label>
+          <input type="number" class="form-input" id="cfg-confirms" value="12" />
+        </div>
+        <div class="form-group" style="margin-top:0.75rem">
+          <label class="form-label-sm">Log Level</label>
+          <select class="form-input" id="cfg-loglevel">
+            <option value="info">Info</option>
+            <option value="debug">Debug</option>
+            <option value="warning">Warning</option>
+            <option value="error">Error</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="config-section-card">
+        <div class="config-section-title">📄 config.json Preview</div>
+        <pre class="config-json" id="configJson">{
+  "networks": {
+    "ethereum": {
+      "rpc": "https://mainnet.infura.io/v3/YOUR_KEY",
+      "chain_id": 1,
+      "explorer": "https://etherscan.io"
+    },
+    "bsc": {
+      "rpc": "https://bsc-dataseed1.binance.org/",
+      "chain_id": 56,
+      "explorer": "https://bscscan.com"
+    },
+    "tron": {
+      "node": "https://api.trongrid.io",
+      "explorer": "https://tronscan.org"
+    },
+    "bitcoin": {
+      "electrum": "electrum.blockstream.info:50002",
+      "explorer": "https://mempool.space"
+    }
+  },
+  "defaults": {
+    "duration_days": 30,
+    "gas_price_gwei": 20,
+    "confirmations": 12,
+    "flash_type": "standard"
+  }
+}</pre>
+        <div style="display:flex;gap:0.75rem;margin-top:1rem">
+          <button class="btn-primary" onclick="saveConfig()">Save Config</button>
+          <button class="btn-secondary" onclick="resetConfig()">Reset Defaults</button>
+          <button class="btn-secondary" onclick="exportConfig()">Export JSON</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== ABOUT ====== -->
+  <div class="tab-panel" id="tab-about">
+    <div class="page-header">
+      <h1>About</h1>
+      <p>Flash USDT Tool — Multi-network flash transaction simulator</p>
+    </div>
+
+    <div class="about-layout">
+      <div class="about-hero-card">
+        <div class="about-logo">⚡</div>
+        <h2>Flash-USDT-Tool</h2>
+        <p>Flash USDT Sender — Multi-network flash transaction tool for USDT, BTC, and ETH with configurable duration, custom gas settings, ERC-20/TRC-20/BEP-20 support, and block explorer-visible confirmations.</p>
+        <div class="about-meta">
+          <div class="about-meta-item"><span>⭐</span><span>29 Stars</span></div>
+          <div class="about-meta-item"><span>🍴</span><span>10 Forks</span></div>
+          <div class="about-meta-item"><span>📝</span><span>3 Commits</span></div>
+          <div class="about-meta-item"><span>📜</span><span>MIT License</span></div>
+        </div>
+        <a href="https://github.com/Andrewkgonzalesazly34253/Flash-USDT-Tool" target="_blank" class="btn-primary" style="display:inline-block;margin-top:1rem">View on GitHub</a>
+      </div>
+
+      <div class="about-features-card">
+        <div class="about-section-title">Repository Files</div>
+        <div class="repo-file-list">
+          <div class="repo-file"><span class="rf-icon dir">📁</span><span class="rf-name">actions/</span><span class="rf-desc">Bot action handlers</span></div>
+          <div class="repo-file"><span class="rf-icon dir">📁</span><span class="rf-name">sdk/</span><span class="rf-desc">Flash SDK modules</span></div>
+          <div class="repo-file"><span class="rf-icon py">🐍</span><span class="rf-name">main.py</span><span class="rf-desc">Main entry point</span></div>
+          <div class="repo-file"><span class="rf-icon py">🐍</span><span class="rf-name">config.py</span><span class="rf-desc">Configuration loader</span></div>
+          <div class="repo-file"><span class="rf-icon py">🐍</span><span class="rf-name">bot_actions.py</span><span class="rf-desc">Automated bot actions</span></div>
+          <div class="repo-file"><span class="rf-icon json">{ }</span><span class="rf-name">config.json</span><span class="rf-desc">Network &amp; API configuration</span></div>
+          <div class="repo-file"><span class="rf-icon txt">📄</span><span class="rf-name">requirements.txt</span><span class="rf-desc">Python dependencies</span></div>
+          <div class="repo-file"><span class="rf-icon bat">⚙</span><span class="rf-name">run.bat</span><span class="rf-desc">Windows run script</span></div>
+          <div class="repo-file"><span class="rf-icon md">📖</span><span class="rf-name">README.md</span><span class="rf-desc">Documentation</span></div>
+          <div class="repo-file"><span class="rf-icon lic">⚖</span><span class="rf-name">LICENSE</span><span class="rf-desc">MIT License</span></div>
+        </div>
+      </div>
+
+      <div class="about-features-card">
+        <div class="about-section-title">Features</div>
+        <div class="feature-list">
+          <div class="feat-item"><span class="feat-check">✓</span> Multi-network USDT flashing (ERC-20, TRC-20, BEP-20)</div>
+          <div class="feat-item"><span class="feat-check">✓</span> Bitcoin (BTC) flash transactions</div>
+          <div class="feat-item"><span class="feat-check">✓</span> Ethereum (ETH) flash transactions</div>
+          <div class="feat-item"><span class="feat-check">✓</span> Configurable flash duration (1–365 days)</div>
+          <div class="feat-item"><span class="feat-check">✓</span> Custom gas price and gas limit settings</div>
+          <div class="feat-item"><span class="feat-check">✓</span> Block explorer–visible confirmations</div>
+          <div class="feat-item"><span class="feat-check">✓</span> Spendable &amp; transferable options</div>
+          <div class="feat-item"><span class="feat-check">✓</span> Multi-wallet compatibility</div>
+          <div class="feat-item"><span class="feat-check">✓</span> Automated bot actions</div>
+          <div class="feat-item"><span class="feat-check">✓</span> Transaction split support</div>
+        </div>
+      </div>
+
+      <div class="about-features-card">
+        <div class="about-section-title">Topics &amp; Tags</div>
+        <div class="tags-cloud">
+          <span class="tag">ledger-wallet</span><span class="tag">blockchain-tool</span>
+          <span class="tag">exodus-app</span><span class="tag">flashcrypto</span>
+          <span class="tag">flasher-tool</span><span class="tag">fake-balance</span>
+          <span class="tag">btc-fake-sender</span><span class="tag">flash-usdt-sender-ios</span>
+          <span class="tag">flash-btc-transfer</span><span class="tag">okx-fake-balance</span>
+          <span class="tag">bitcoin-flash-transactions</span><span class="tag">btc-flash-payments</span>
+          <span class="tag">fake-balance-crypto</span><span class="tag">flash-usdt-online-sender</span>
+          <span class="tag">flash-usdt-fake-sender</span><span class="tag">usdt-flash-crypto</span>
+          <span class="tag">wallet-spoofer</span><span class="tag">phantom-clone</span>
+          <span class="tag">usdt-flasher-rocketflasher</span><span class="tag">usdt-flash-tool-rocketflasher</span>
+        </div>
+      </div>
+
+      <div class="about-features-card disclaimer-card">
+        <div class="about-section-title">⚠️ Disclaimer</div>
+        <p style="color:var(--text-muted);font-size:0.9rem;line-height:1.7">
+          This tool is provided strictly for <strong style="color:var(--text)">educational and viewing purposes only</strong>.
+          It simulates blockchain transaction behavior and does not transfer real cryptocurrency or funds of any kind.
+          The developers assume no liability for any misuse. Always comply with your local laws and regulations.
+          Flash transactions are simulations — no real assets are created, moved, or affected.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== SUPPORT ====== -->
+  <div class="tab-panel" id="tab-support">
+    <div class="page-header">
+      <h1>Customer Support</h1>
+      <p>Having an issue? Send a message to our admin team and we'll respond as soon as possible.</p>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;max-width:900px">
+
+      <!-- Contact form -->
+      <div style="background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:1.75rem">
+        <div style="font-size:0.85rem;font-weight:700;margin-bottom:1.25rem;display:flex;align-items:center;gap:8px">
+          <span>📝</span> Send a Message
+        </div>
+        <div id="supportErrMsg" style="display:none;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.25);border-radius:10px;padding:10px 14px;font-size:0.83rem;color:var(--red);margin-bottom:1rem"></div>
+        <div id="supportOkMsg"  style="display:none;background:rgba(38,217,127,0.1);border:1px solid rgba(38,217,127,0.25);border-radius:10px;padding:10px 14px;font-size:0.83rem;color:var(--accent);margin-bottom:1rem"></div>
+        <div style="margin-bottom:1rem">
+          <label style="display:block;font-size:0.78rem;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:0.4rem">Subject</label>
+          <select class="form-input" id="supportSubject">
+            <option value="">Select a topic...</option>
+            <option value="Payment Issue">Payment Issue</option>
+            <option value="Account Activation">Account Activation</option>
+            <option value="Transaction Problem">Transaction Problem</option>
+            <option value="Technical Support">Technical Support</option>
+            <option value="Billing Question">Billing Question</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div style="margin-bottom:1.25rem">
+          <label style="display:block;font-size:0.78rem;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:0.4rem">Message</label>
+          <textarea id="supportBody" rows="6" style="width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:11px 14px;color:var(--text);font-family:var(--font);font-size:0.875rem;resize:vertical;transition:border-color 0.15s;min-height:130px" placeholder="Describe your issue in detail..."></textarea>
+        </div>
+        <button onclick="submitSupportMsg()" style="width:100%;padding:13px;background:linear-gradient(135deg,var(--accent2),#1490c2);color:#fff;border:none;border-radius:12px;font-family:var(--font);font-size:0.95rem;font-weight:700;cursor:pointer;transition:opacity 0.2s" id="supportSendBtn">
+          📨 Send Message
+        </button>
+      </div>
+
+      <!-- Contact options -->
+      <div style="display:flex;flex-direction:column;gap:1rem">
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:1.5rem">
+          <div style="font-size:0.85rem;font-weight:700;margin-bottom:1rem">📞 Contact Options</div>
+          <div style="display:flex;flex-direction:column;gap:0.75rem">
+            <a href="https://t.me/montesino0" target="_blank" style="display:flex;align-items:center;gap:12px;padding:12px 14px;background:rgba(27,184,245,0.07);border:1px solid rgba(27,184,245,0.15);border-radius:12px;text-decoration:none;transition:all 0.2s" onmouseover="this.style.borderColor='rgba(27,184,245,0.4)'" onmouseout="this.style.borderColor='rgba(27,184,245,0.15)'">
+              <span style="font-size:1.5rem">✈️</span>
+              <div>
+                <div style="font-weight:700;font-size:0.875rem;color:var(--accent2)">Telegram</div>
+                <div style="font-size:0.78rem;color:var(--text-muted)">@montesino0 · Fastest response</div>
+              </div>
+            </a>
+            <div style="padding:12px 14px;background:var(--bg3);border:1px solid var(--border);border-radius:12px">
+              <div style="font-weight:700;font-size:0.875rem;margin-bottom:2px">📬 Admin Inbox</div>
+              <div style="font-size:0.78rem;color:var(--text-muted)">Messages sent via form reach the admin panel directly</div>
+            </div>
+            <div style="padding:12px 14px;background:var(--bg3);border:1px solid var(--border);border-radius:12px">
+              <div style="font-weight:700;font-size:0.875rem;margin-bottom:2px">⏱ Response Time</div>
+              <div style="font-size:0.78rem;color:var(--text-muted)">Usually within 1–24 hours</div>
+            </div>
+          </div>
+        </div>
+
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:1.5rem">
+          <div style="font-size:0.85rem;font-weight:700;margin-bottom:1rem">❓ Common Questions</div>
+          <div style="display:flex;flex-direction:column;gap:0.6rem">
+            <div style="padding:10px;background:var(--bg3);border-radius:9px;font-size:0.8rem">
+              <div style="font-weight:600;margin-bottom:2px">How long does activation take?</div>
+              <div style="color:var(--text-muted)">Usually within 1 hour after payment is confirmed by admin.</div>
+            </div>
+            <div style="padding:10px;background:var(--bg3);border-radius:9px;font-size:0.8rem">
+              <div style="font-weight:600;margin-bottom:2px">My payment isn't confirmed?</div>
+              <div style="color:var(--text-muted)">Contact admin on Telegram with your payment hash for faster processing.</div>
+            </div>
+            <div style="padding:10px;background:var(--bg3);border-radius:9px;font-size:0.8rem">
+              <div style="font-weight:600;margin-bottom:2px">Can I get a refund?</div>
+              <div style="color:var(--text-muted)">Contact admin directly to discuss your situation.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- Sidebar overlay for mobile -->
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+<!-- Toast notifications -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,102 @@
+================================================================================
+FLASH USDT TOOL — HOW TO RESTORE TO A NEW REPLIT ACCOUNT
+================================================================================
+
+STEP 1: DOWNLOAD FILES FROM CURRENT REPLIT PROJECT
+================================================================================
+Download these files from your current Replit:
+✓ server.py
+✓ auth.html
+✓ auth.js
+✓ app.js
+✓ admin.html
+✓ payment.html
+✓ style.css
+✓ index.html
+✓ data/users.json
+✓ data/messages.json
+✓ replit.md
+
+All files are in the root directory. Download them all to your computer.
+
+
+STEP 2: CREATE NEW REPLIT ACCOUNT
+================================================================================
+1. Go to replit.com
+2. Create new account
+3. Create new project with "Python + HTML/CSS/JS" template
+
+
+STEP 3: UPLOAD FILES TO NEW PROJECT
+================================================================================
+1. Upload these files to the root directory:
+   - server.py
+   - auth.html
+   - auth.js
+   - app.js
+   - admin.html
+   - payment.html
+   - style.css
+   - index.html
+   - replit.md
+
+2. Create a folder named "data"
+
+3. Inside the "data" folder, upload:
+   - users.json
+   - messages.json
+
+
+STEP 4: START THE SERVER
+================================================================================
+Click "Run" or the command will be: python3 server.py
+
+The server will run on port 5000 and you'll see the preview.
+
+
+STEP 5: TEST IT WORKS
+================================================================================
+1. Visit auth.html (login page)
+2. Test admin login with:
+   Email: admin@gmail.com
+   Password: 7041956191
+
+3. You should see the admin panel with all users
+
+
+CRITICAL VALUES (HARDCODED - DON'T LOSE):
+================================================================================
+Admin Email: admin@gmail.com
+Admin Password: 7041956191
+Payment Address: TTtTNtmowK7N6f824NJeAWyU5Qc1k6uwBw (Tron/TRC-20)
+Telegram Support: @montesino0
+Port: 5000
+
+
+TEST USERS IN DATABASE:
+================================================================================
+1. demo@test.com / DemoPass1!
+2. recce@gmail.com / 12345678
+3. bukola@gmail.com / Bukola1234 (activated)
+4. newuser@test.com / test1234
+5. pending@test.com / TestPass123 (activated)
+
+
+WHAT YOU'LL HAVE AFTER RESTORE:
+================================================================================
+✓ Full user registration system (data persists in data/users.json)
+✓ Login system with shared backend
+✓ $20 USDT payment gate (TRC-20 address)
+✓ Admin panel to manage users and messages
+✓ Support inbox for user messages
+✓ Flash transaction simulator
+✓ Mobile-responsive design
+✓ All accounts work across all browsers (backend shared, not localStorage-only)
+
+
+THAT'S IT!
+================================================================================
+Download → Upload → Run → Done!
+
+Your new Replit will have the exact same system as the current one.
+Everything works automatically because the backend is Python on port 5000.

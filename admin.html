@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Flash USDT Tool — Admin Panel</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="style.css"/>
+  <style>
+    /* Admin-specific overrides & additions */
+    .admin-sidebar .nav-item.active { background:rgba(247,147,26,0.12); color:var(--orange); }
+    .admin-sidebar .logo-mark { background:linear-gradient(135deg,var(--orange),#c47a0e); }
+    .admin-badge {
+      display:inline-block;padding:2px 10px;border-radius:100px;
+      background:rgba(247,147,26,0.15);border:1px solid rgba(247,147,26,0.3);
+      color:var(--orange);font-size:0.68rem;font-weight:700;letter-spacing:0.5px;
+      margin-left:8px;vertical-align:middle;
+    }
+    /* Stats */
+    .admin-stats { display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:2rem; }
+    /* Users table */
+    .users-table-wrap { background:var(--bg2);border:1px solid var(--border);border-radius:14px;overflow:hidden; }
+    .table-toolbar {
+      display:flex;align-items:center;justify-content:space-between;
+      padding:1rem 1.25rem;border-bottom:1px solid var(--border);gap:1rem;flex-wrap:wrap;
+    }
+    .search-wrap { position:relative;flex:1;max-width:320px; }
+    .search-wrap input {
+      width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:10px;
+      padding:9px 14px 9px 38px;color:var(--text);font-family:var(--font);font-size:0.875rem;
+      transition:border-color 0.15s;
+    }
+    .search-wrap input:focus { outline:none;border-color:var(--orange); }
+    .search-icon { position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text-dim);font-size:0.9rem; }
+    .users-header {
+      display:grid;grid-template-columns:2fr 2fr 1.2fr 1fr 1fr 1.2fr;
+      padding:0.7rem 1.25rem;background:var(--bg3);border-bottom:1px solid var(--border);
+      font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.7px;color:var(--text-muted);
+      gap:0.5rem;
+    }
+    .user-row {
+      display:grid;grid-template-columns:2fr 2fr 1.2fr 1fr 1fr 1.2fr;
+      padding:0.9rem 1.25rem;border-bottom:1px solid var(--border);
+      font-size:0.84rem;align-items:center;transition:background 0.15s;
+      gap:0.5rem;
+    }
+    .user-row:last-child { border-bottom:none; }
+    .user-row:hover { background:rgba(255,255,255,0.02); }
+    .user-avatar {
+      width:32px;height:32px;border-radius:50%;
+      background:linear-gradient(135deg,var(--accent),var(--accent2));
+      display:inline-flex;align-items:center;justify-content:center;
+      font-size:0.8rem;font-weight:800;color:#000;margin-right:10px;flex-shrink:0;
+    }
+    .user-name-cell { display:flex;align-items:center; }
+    .user-info-card {
+      background:var(--bg3);border:1px solid var(--border);border-radius:12px;
+      padding:1.25rem;margin:0.75rem 0;
+    }
+    .user-info-row {
+      display:flex;justify-content:space-between;align-items:center;
+      padding:0.75rem 0;border-bottom:1px solid rgba(255,255,255,0.04);
+      gap:1rem;
+    }
+    .user-info-row:last-child { border-bottom:none; }
+    .user-info-label {
+      font-size:0.75rem;color:var(--text-muted);font-weight:600;
+      text-transform:uppercase;letter-spacing:0.5px;min-width:120px;
+    }
+    .user-info-value {
+      font-size:0.85rem;color:var(--text);flex:1;
+      font-family:monospace;word-break:break-all;
+      background:rgba(0,0,0,0.2);padding:0.5rem 0.75rem;
+      border-radius:6px;
+    }
+    .copy-btn {
+      padding:4px 10px;font-size:0.7rem;background:var(--orange);
+      color:#000;border:none;border-radius:6px;cursor:pointer;
+      font-weight:600;transition:opacity 0.2s;
+    }
+    .copy-btn:hover { opacity:0.8; }
+    .act-btn {
+      padding:5px 12px;border-radius:7px;font-size:0.75rem;font-weight:700;cursor:pointer;
+      font-family:var(--font);transition:all 0.2s;border:none;
+    }
+    .act-btn.activate   { background:rgba(38,217,127,0.12);color:var(--accent);border:1px solid rgba(38,217,127,0.25); }
+    .act-btn.activate:hover { background:rgba(38,217,127,0.22); }
+    .act-btn.deactivate { background:rgba(239,68,68,0.1);color:var(--red);border:1px solid rgba(239,68,68,0.2); }
+    .act-btn.deactivate:hover { background:rgba(239,68,68,0.2); }
+    /* Inbox */
+    .inbox-layout { display:grid;grid-template-columns:1fr 1.6fr;gap:1rem;height:600px; }
+    .inbox-list {
+      background:var(--bg2);border:1px solid var(--border);border-radius:14px;overflow:hidden;
+      display:flex;flex-direction:column;
+    }
+    .inbox-list-header { padding:1rem 1.25rem;border-bottom:1px solid var(--border);font-weight:700;font-size:0.875rem; }
+    .inbox-items { flex:1;overflow-y:auto; }
+    .inbox-item {
+      padding:1rem 1.25rem;border-bottom:1px solid var(--border);cursor:pointer;
+      transition:background 0.15s;
+    }
+    .inbox-item:hover { background:rgba(255,255,255,0.03); }
+    .inbox-item.active { background:rgba(247,147,26,0.07);border-left:3px solid var(--orange); }
+    .inbox-item.unread .inbox-subject { font-weight:700; }
+    .inbox-subject { font-size:0.85rem;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+    .inbox-meta { font-size:0.72rem;color:var(--text-muted);display:flex;justify-content:space-between; }
+    .unread-dot { width:7px;height:7px;border-radius:50%;background:var(--orange);display:inline-block;margin-left:6px; }
+    .inbox-view {
+      background:var(--bg2);border:1px solid var(--border);border-radius:14px;
+      display:flex;flex-direction:column;overflow:hidden;
+    }
+    .inbox-view-header { padding:1.25rem;border-bottom:1px solid var(--border); }
+    .inbox-view-subject { font-size:1.05rem;font-weight:800;margin-bottom:0.3rem; }
+    .inbox-view-meta    { font-size:0.78rem;color:var(--text-muted); }
+    .inbox-view-body    { flex:1;padding:1.25rem;overflow-y:auto;font-size:0.875rem;line-height:1.7;color:var(--text-muted); }
+    .inbox-reply        { padding:1.25rem;border-top:1px solid var(--border); }
+    .reply-textarea {
+      width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:10px;
+      padding:10px 14px;color:var(--text);font-family:var(--font);font-size:0.875rem;
+      resize:none;min-height:80px;transition:border-color 0.15s;
+    }
+    .reply-textarea:focus { outline:none;border-color:var(--orange); }
+    .reply-actions { display:flex;justify-content:flex-end;gap:0.5rem;margin-top:0.75rem; }
+    .btn-send-reply {
+      padding:9px 20px;background:var(--orange);color:#000;border:none;
+      border-radius:9px;font-family:var(--font);font-size:0.875rem;font-weight:700;cursor:pointer;
+      transition:opacity 0.2s;
+    }
+    .btn-send-reply:hover { opacity:0.85; }
+    .inbox-empty { flex:1;display:flex;align-items:center;justify-content:center; }
+    .replied-badge {
+      display:inline-block;padding:2px 8px;border-radius:100px;
+      background:rgba(38,217,127,0.1);color:var(--accent);font-size:0.68rem;font-weight:700;
+    }
+    /* Stats card override for admin */
+    .stat-card-admin {
+      background:var(--bg2);border:1px solid var(--border);border-radius:12px;
+      padding:1.25rem;display:flex;align-items:center;gap:1rem;
+    }
+    /* Notification dot */
+    .nav-badge { background:var(--red);color:#fff;border-radius:100px;padding:1px 6px;font-size:0.65rem;font-weight:700;margin-left:auto; }
+    /* Responsive */
+    @media(max-width:900px){
+      .admin-stats { grid-template-columns:repeat(2,1fr); }
+      .inbox-layout { grid-template-columns:1fr;height:auto; }
+      .inbox-list { height:300px; }
+      .users-header,.user-row { grid-template-columns:1fr 1.5fr 1fr; }
+      .users-header span:nth-child(n+4),.user-row span:nth-child(n+4) { display:none; }
+    }
+    @media(max-width:600px){
+      .users-header,.user-row { grid-template-columns:1fr 1fr 0.9fr; }
+      .users-header span:nth-child(2),.users-header span:nth-child(3),.users-header span:nth-child(4),.users-header span:nth-child(5),
+      .user-row span:nth-child(2),.user-row span:nth-child(3),.user-row span:nth-child(4),.user-row span:nth-child(5) { display:none; }
+      .act-btn { padding:4px 8px; font-size:0.7rem; }
+      .user-name-cell { max-height:none !important; }
+    }
+    /* Reply thread */
+    .reply-thread { margin-top:1rem;padding:0.9rem;background:rgba(247,147,26,0.06);border-radius:10px;border:1px solid rgba(247,147,26,0.15); }
+    .reply-thread-label { font-size:0.72rem;text-transform:uppercase;letter-spacing:0.5px;color:var(--orange);font-weight:700;margin-bottom:0.5rem; }
+    .reply-thread-text  { font-size:0.875rem;color:var(--text);line-height:1.6; }
+  </style>
+</head>
+<body>
+<div id="loadingOverlay" style="position:fixed;top:0;left:0;right:0;bottom:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:99999;flex-direction:column;width:100%;height:100%">
+  <div style="font-size:2rem;margin-bottom:1rem">⚡</div>
+  <div style="color:var(--text-muted);font-size:0.9rem;text-align:center">Loading Admin Panel...</div>
+</div>
+
+<!-- SIDEBAR -->
+<aside class="sidebar admin-sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-mark">⚡</div>
+    <div class="logo-text">
+      <span class="logo-main">Flash Admin</span>
+      <span class="logo-sub">Control Panel</span>
+    </div>
+  </div>
+  <nav class="sidebar-nav">
+    <a class="nav-item active" data-tab="dashboard" onclick="switchTab('dashboard',this)">
+      <span class="nav-icon">⊞</span><span>Dashboard</span>
+    </a>
+    <a class="nav-item" data-tab="users" onclick="switchTab('users',this)">
+      <span class="nav-icon">👥</span><span>Users</span>
+    </a>
+    <a class="nav-item" data-tab="inbox" onclick="switchTab('inbox',this)">
+      <span class="nav-icon">📬</span><span>Support Inbox</span>
+      <span class="nav-badge" id="inboxBadge" style="display:none">0</span>
+    </a>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="connection-status"><div class="dot dot-green pulse"></div><span>Admin Session</span></div>
+    <div style="margin-top:0.5rem">
+      <button onclick="logout()" style="background:none;border:1px solid var(--border);border-radius:8px;color:var(--text-muted);padding:6px 12px;font-size:0.78rem;cursor:pointer;font-family:var(--font);width:100%;transition:all 0.2s" onmouseover="this.style.borderColor='var(--red)';this.style.color='var(--red)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--text-muted)'">Sign Out</button>
+    </div>
+  </div>
+</aside>
+
+<!-- TOPBAR mobile -->
+<header class="topbar" id="topbar">
+  <button class="hamburger" onclick="toggleSidebar()"><span></span><span></span><span></span></button>
+  <div class="topbar-logo">⚡ Admin Panel</div>
+  <span class="admin-badge">ADMIN</span>
+</header>
+
+<main class="main" id="main">
+
+  <!-- ====== DASHBOARD ====== -->
+  <div class="tab-panel active" id="tab-dashboard">
+    <div class="page-header">
+      <h1>Admin Dashboard <span class="admin-badge">ADMIN</span></h1>
+      <p>Overview of all users, payments, and support activity</p>
+    </div>
+    <div class="admin-stats" id="adminStatsGrid"></div>
+
+    <!-- Recent registrations -->
+    <div class="section-title">Recent Registrations</div>
+    <div class="users-table-wrap" id="recentUsers" style="margin-bottom:2rem"></div>
+
+    <!-- Pending activations -->
+    <div class="section-title">Pending Activations</div>
+    <div class="users-table-wrap" id="pendingUsers"></div>
+  </div>
+
+  <!-- ====== USERS ====== -->
+  <div class="tab-panel" id="tab-users">
+    <div class="page-header">
+      <h1>User Management</h1>
+      <p>View, search, and manage all registered users</p>
+    </div>
+    <div class="users-table-wrap">
+      <div class="table-toolbar">
+        <div class="search-wrap">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="userSearch" placeholder="Search by name, email, or phone..." oninput="renderUsersTable()"/>
+        </div>
+        <div style="font-size:0.8rem;color:var(--text-muted)" id="userCount"></div>
+      </div>
+      <div class="users-header">
+        <span>Name</span>
+        <span>Email</span>
+        <span>Phone</span>
+        <span>Joined</span>
+        <span>Status</span>
+        <span>Actions</span>
+      </div>
+      <div id="usersTableBody"></div>
+    </div>
+  </div>
+
+  <!-- ====== INBOX ====== -->
+  <div class="tab-panel" id="tab-inbox">
+    <div class="page-header">
+      <h1>Support Inbox</h1>
+      <p>Read and respond to customer support messages</p>
+    </div>
+    <div class="inbox-layout">
+      <div class="inbox-list">
+        <div class="inbox-list-header">Messages <span id="inboxCount" style="color:var(--text-muted);font-weight:400;font-size:0.8rem"></span></div>
+        <div class="inbox-items" id="inboxItems">
+          <div style="padding:2rem;text-align:center;color:var(--text-dim);font-size:0.85rem">No messages yet</div>
+        </div>
+      </div>
+      <div class="inbox-view" id="inboxView">
+        <div class="inbox-empty">
+          <div style="text-align:center;color:var(--text-dim)">
+            <div style="font-size:3rem;margin-bottom:0.75rem;opacity:0.3">📬</div>
+            <p style="font-size:0.875rem">Select a message to read</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+<div class="toast-container" id="toastContainer"></div>
+
+<script src="auth.js"></script>
+<script>
+  // Auth guard
+  const adminSession = requireAdmin();
+
+  let currentMsgId = null;
+
+  // ---- TAB SWITCHING ----
+  function switchTab(id, el){
+    document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+    document.getElementById('tab-'+id).classList.add('active');
+    if(el) el.classList.add('active');
+    if(id==='users') renderUsersTable();
+    if(id==='inbox') renderInbox();
+    if(window.innerWidth<=768) closeSidebar();
+  }
+  function toggleSidebar(){ document.getElementById('sidebar').classList.toggle('open'); document.getElementById('sidebarOverlay').classList.toggle('open'); }
+  function closeSidebar(){ document.getElementById('sidebar').classList.remove('open'); document.getElementById('sidebarOverlay').classList.remove('open'); }
+
+  // ---- INIT ----
+  function init(){
+    console.log('[Admin] Initializing dashboard...');
+    fetchUsers().then(() => {
+      console.log('[Admin] Users loaded:', window._usersData.length);
+      fetchMessages().then(() => {
+        console.log('[Admin] Messages loaded:', window._msgsData.length);
+        renderDashboard();
+        updateInboxBadge();
+        console.log('[Admin] Dashboard initialized');
+      });
+    });
+  }
+
+  // ---- DASHBOARD ----
+  function renderDashboard(){
+    console.log('[Admin] Rendering dashboard...');
+    const users = getUsers();
+    const msgs  = getMessages();
+    const activated   = users.filter(u=>u.activated).length;
+    const pending     = users.filter(u=>!u.activated).length;
+    const unread      = msgs.filter(m=>!m.replied).length;
+    console.log(`[Admin] Stats - Total: ${users.length}, Activated: ${activated}, Pending: ${pending}, Unread msgs: ${unread}`);
+
+    document.getElementById('adminStatsGrid').innerHTML = `
+      <div class="stat-card-admin">
+        <div class="stat-icon" style="background:rgba(38,217,127,0.12);color:var(--accent);width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0">👥</div>
+        <div><div class="stat-value">${users.length}</div><div class="stat-label">Total Users</div></div>
+      </div>
+      <div class="stat-card-admin">
+        <div class="stat-icon" style="background:rgba(38,217,127,0.12);color:var(--accent);width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0">✅</div>
+        <div><div class="stat-value">${activated}</div><div class="stat-label">Activated Accounts</div></div>
+      </div>
+      <div class="stat-card-admin">
+        <div class="stat-icon" style="background:rgba(247,147,26,0.12);color:var(--orange);width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0">⏳</div>
+        <div><div class="stat-value">${pending}</div><div class="stat-label">Pending Activation</div></div>
+      </div>
+      <div class="stat-card-admin">
+        <div class="stat-icon" style="background:rgba(239,68,68,0.12);color:var(--red);width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0">📬</div>
+        <div><div class="stat-value">${unread}</div><div class="stat-label">Unread Messages</div></div>
+      </div>
+    `;
+
+    // Recent users (last 5)
+    const recent = [...users].sort((a,b)=>b.id-a.id).slice(0,5);
+    document.getElementById('recentUsers').innerHTML = renderMiniTable(recent, 'No users yet');
+
+    // Pending
+    const pend = users.filter(u=>!u.activated).sort((a,b)=>b.id-a.id);
+    document.getElementById('pendingUsers').innerHTML = renderMiniTable(pend, '🎉 No pending activations');
+  }
+
+  function renderMiniTable(users, emptyMsg){
+    if(!users.length) return `<div style="padding:2rem;text-align:center;color:var(--text-dim);font-size:0.875rem">${emptyMsg}</div>`;
+    return `
+      <div class="users-header">
+        <span>Name</span><span>Email</span><span>Phone</span><span>Joined</span><span>Status</span><span>Actions</span>
+      </div>
+      ${users.map(u=>userRowHTML(u)).join('')}
+    `;
+  }
+
+  // ---- USERS TABLE ----
+  function renderUsersTable(){
+    const q     = (document.getElementById('userSearch')?.value||'').toLowerCase();
+    const users = getUsers();
+    const filtered = users.filter(u=>
+      u.name.toLowerCase().includes(q)||
+      u.email.toLowerCase().includes(q)||
+      (u.phone||'').toLowerCase().includes(q)
+    );
+    document.getElementById('userCount').textContent = `${filtered.length} of ${users.length} users`;
+    const body = document.getElementById('usersTableBody');
+    if(!filtered.length){
+      body.innerHTML = `<div style="padding:2rem;text-align:center;color:var(--text-dim);font-size:0.875rem">No users found</div>`;
+      return;
+    }
+    body.innerHTML = filtered.map(u=>userRowHTML(u)).join('');
+  }
+
+  function userRowHTML(u){
+    const initials = u.name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+    const statusBadge = u.activated
+      ? `<span class="badge badge-green">Active</span>`
+      : `<span class="badge badge-orange">Pending</span>`;
+    const actionBtn = u.activated
+      ? `<button class="act-btn deactivate" style="cursor:pointer;white-space:nowrap" onclick="event.stopPropagation();toggleUser('${u.email}',false)">Deactivate</button>`
+      : `<button class="act-btn activate" style="cursor:pointer;white-space:nowrap" onclick="event.stopPropagation();toggleUser('${u.email}',true)">Activate</button>`;
+    
+    return `
+      <div class="user-info-card" id="row-${CSS.escape(u.email)}">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;gap:1rem">
+          <div style="display:flex;align-items:center;gap:1rem">
+            <div class="user-avatar">${initials}</div>
+            <div>
+              <div style="font-size:1.05rem;font-weight:700;color:var(--text)">${escHtml(u.name)}</div>
+              <div style="font-size:0.8rem;color:var(--text-muted)">${escHtml(u.email)}</div>
+            </div>
+          </div>
+          <div style="text-align:right">${statusBadge}</div>
+        </div>
+        
+        <div class="user-info-row">
+          <span class="user-info-label">📧 Email</span>
+          <span class="user-info-value">${escHtml(u.email)}</span>
+          <button class="copy-btn" onclick="copyToClipboard('${escHtml(u.email).replace(/'/g, "\\'")}')">Copy</button>
+        </div>
+        
+        <div class="user-info-row">
+          <span class="user-info-label">📞 Phone</span>
+          <span class="user-info-value">${escHtml(u.phone||'—')}</span>
+          <button class="copy-btn" onclick="copyToClipboard('${(u.phone||'').replace(/'/g, "\\'")}')">Copy</button>
+        </div>
+        
+        <div class="user-info-row">
+          <span class="user-info-label">🔑 Password</span>
+          <span class="user-info-value">${escHtml(u.password)}</span>
+          <button class="copy-btn" onclick="copyToClipboard('${u.password.replace(/'/g, "\\'")}')">Copy</button>
+        </div>
+        
+        <div class="user-info-row">
+          <span class="user-info-label">🌐 IP Address</span>
+          <span class="user-info-value">${escHtml(u.ipAddress||'Unknown')}</span>
+          <button class="copy-btn" onclick="copyToClipboard('${(u.ipAddress||'').replace(/'/g, "\\'")}')">Copy</button>
+        </div>
+        
+        <div class="user-info-row">
+          <span class="user-info-label">🗺️ Country</span>
+          <span class="user-info-value">${escHtml(u.country||'Unknown')}</span>
+        </div>
+        
+        <div class="user-info-row">
+          <span class="user-info-label">📅 Joined</span>
+          <span class="user-info-value">${fmtDate(u.createdAt)}</span>
+        </div>
+        
+        <div style="margin-top:1rem;padding-top:1rem;border-top:1px solid rgba(255,255,255,0.04)">
+          ${actionBtn}
+        </div>
+      </div>
+    `;
+  }
+  
+  function copyToClipboard(text) {
+    if (!text || text === '—') { toast('Nothing to copy', 'info'); return; }
+    navigator.clipboard.writeText(text).then(() => {
+      toast('Copied to clipboard ✓', 'success');
+    }).catch(() => {
+      toast('Failed to copy', 'error');
+    });
+  }
+
+  function toggleUser(email, activate){
+    console.log(`[Admin] ${activate?'Activating':'Deactivating'} user: ${email}`);
+    const fn = activate ? activateUser : deactivateUser;
+    fn(email, res => {
+      console.log(`[Admin] Response:`, res);
+      if(!res || !res.ok){ 
+        const errMsg = res?.msg || 'Server error. Please try again.';
+        console.error(`[Admin] Error: ${errMsg}`);
+        toast(errMsg, 'error'); 
+        return; 
+      }
+      toast(`Account ${activate?'activated':'deactivated'}: ${email}`, activate?'success':'info');
+      console.log(`[Admin] Success! Fetching fresh user list...`);
+      fetchUsers().then((users) => {
+        console.log(`[Admin] Fetched ${users.length} users`);
+        renderUsersTable();
+        renderDashboard();
+      });
+    });
+  }
+
+  // ---- INBOX ----
+  function renderInbox(){
+    console.log('[Admin] Rendering inbox...');
+    fetchMessages().then(() => {
+      console.log('[Admin] Inbox messages fetched:', window._msgsData.length);
+      renderInboxFromCache();
+    });
+  }
+
+  function renderInboxFromCache(){
+    const msgs = getMessages();
+    const el   = document.getElementById('inboxItems');
+    document.getElementById('inboxCount').textContent = msgs.length ? `(${msgs.length})` : '';
+    if(!msgs.length){
+      el.innerHTML = `<div style="padding:2rem;text-align:center;color:var(--text-dim);font-size:0.85rem">No messages yet</div>`;
+      return;
+    }
+    el.innerHTML = msgs.map(m=>`
+      <div class="inbox-item ${!m.replied?'unread':''} ${currentMsgId===m.id?'active':''}" style="cursor:pointer" onclick="openMessage(${m.id})">
+        <div class="inbox-subject">${escHtml(m.subject)} ${!m.replied?'<span class="unread-dot"></span>':''}</div>
+        <div class="inbox-meta">
+          <span>${escHtml(m.userName)} &lt;${escHtml(m.userEmail)}&gt;</span>
+          <span>${fmtDate(m.sentAt)}</span>
+        </div>
+      </div>
+    `).join('');
+    updateInboxBadge();
+  }
+
+  function openMessage(id){
+    console.log('[Admin] Opening message:', id);
+    currentMsgId = id;
+    const msgs = getMessages();
+    const m    = msgs.find(x=>x.id===id);
+    if(!m){ console.error('[Admin] Message not found:', id); return; }
+    renderInboxFromCache(); // re-render to update active state (no extra network call)
+
+    const view = document.getElementById('inboxView');
+    view.innerHTML = `
+      <div class="inbox-view-header">
+        <div class="inbox-view-subject">${escHtml(m.subject)}</div>
+        <div class="inbox-view-meta">
+          From: <strong>${escHtml(m.userName)}</strong> &lt;${escHtml(m.userEmail)}&gt; ·
+          ${fmtDate(m.sentAt)}
+          ${m.replied?'<span class="replied-badge" style="margin-left:8px">Replied</span>':''}
+        </div>
+      </div>
+      <div class="inbox-view-body">
+        <div style="white-space:pre-wrap">${escHtml(m.body)}</div>
+        ${m.reply?`<div class="reply-thread"><div class="reply-thread-label">Your Reply</div><div class="reply-thread-text">${escHtml(m.reply)}</div></div>`:''}
+      </div>
+      <div class="inbox-reply">
+        <textarea class="reply-textarea" id="replyText" placeholder="Type your reply..."></textarea>
+        <div class="reply-actions">
+          <button class="btn-secondary" onclick="deleteMsg(${id})">🗑 Delete</button>
+          <button class="btn-send-reply" onclick="sendReply(${id})">Send Reply →</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function sendReply(id){
+    const text = document.getElementById('replyText')?.value.trim();
+    if(!text){ toast('Please write a reply first','error'); return; }
+    replyToMessage(id, text, res => {
+      if(!res || !res.ok){ toast('Failed to save reply.','error'); return; }
+      toast('Reply saved!','success');
+      openMessage(id);
+      renderInbox();
+      updateInboxBadge();
+    });
+  }
+
+  function deleteMsg(id){
+    deleteMessage(id, res => {
+      currentMsgId = null;
+      document.getElementById('inboxView').innerHTML = `<div class="inbox-empty"><div style="text-align:center;color:var(--text-dim)"><div style="font-size:3rem;margin-bottom:0.75rem;opacity:0.3">📬</div><p style="font-size:0.875rem">Select a message to read</p></div></div>`;
+      renderInboxFromCache();
+      toast('Message deleted','info');
+    });
+  }
+
+  function updateInboxBadge(){
+    const unread = getMessages().filter(m=>!m.replied).length;
+    const badge  = document.getElementById('inboxBadge');
+    if(unread>0){ badge.textContent=unread; badge.style.display='inline-block'; }
+    else badge.style.display='none';
+  }
+
+  // ---- UTILS ----
+  function escHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+  function toast(msg, type='info'){
+    const c = document.getElementById('toastContainer');
+    const el = document.createElement('div');
+    el.className = 'toast '+type;
+    const icons = {success:'✅',error:'❌',info:'ℹ️'};
+    el.innerHTML = `<span>${icons[type]||'ℹ️'}</span><span>${msg}</span>`;
+    c.appendChild(el);
+    setTimeout(()=>{ el.style.opacity='0'; el.style.transition='opacity 0.3s'; setTimeout(()=>el.remove(),300); },3500);
+  }
+
+  // Poll for fresh server data every 15s — refresh whichever tab is active
+  setInterval(()=>{
+    initAuthData().then(()=>{
+      renderDashboard();
+      updateInboxBadge();
+      // If inbox tab is open, refresh it too so new messages appear without tab switch
+      const inboxTab = document.getElementById('tab-inbox');
+      if (inboxTab && inboxTab.classList.contains('active')) renderInbox();
+      // Same for users tab
+      const usersTab = document.getElementById('tab-users');
+      if (usersTab && usersTab.classList.contains('active')) renderUsersTable();
+    });
+  }, 15000);
+
+  // Simple, direct initialization
+  console.log('[Admin] Loading data and initializing...');
+  window._usersData = [];
+  window._msgsData = [];
+  
+  Promise.all([
+    fetch('/api/users').then(r => r.json()).catch(e => { console.error('[Admin] Users fetch error:', e); return []; }).then(d => { window._usersData = Array.isArray(d) ? d : []; console.log('[Admin] Users loaded:', window._usersData.length); }),
+    fetch('/api/messages').then(r => r.json()).catch(e => { console.error('[Admin] Messages fetch error:', e); return []; }).then(d => { window._msgsData = Array.isArray(d) ? d : []; console.log('[Admin] Messages loaded:', window._msgsData.length); })
+  ]).then(() => {
+    console.log('[Admin] Data loaded. Rendering dashboard...');
+    try {
+      renderDashboard();
+      updateInboxBadge();
+      const overlay = document.getElementById('loadingOverlay');
+      if (overlay) overlay.remove();
+      console.log('[Admin] ✓ Dashboard rendered successfully');
+    } catch (err) {
+      console.error('[Admin] Render error:', err);
+      const overlay = document.getElementById('loadingOverlay');
+      if (overlay) overlay.innerHTML = '<div style="color:var(--red);padding:2rem;text-align:center"><div style="font-size:2rem;margin-bottom:1rem">❌</div><div>Error loading dashboard</div><div style="font-size:0.8rem;margin-top:1rem;opacity:0.7">Check browser console for details</div></div>';
+    }
+  }).catch(err => {
+    console.error('[Admin] Initialization error:', err);
+  });
+</script>
+</body>
+</html>

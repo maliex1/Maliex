@@ -1,0 +1,198 @@
+================================================================================
+FLASH USDT TOOL - AI PROMPT TO RECREATE THE ENTIRE PROJECT
+================================================================================
+
+Copy this ENTIRE prompt and paste it into Claude, ChatGPT, or any AI to recreate
+the exact same website. The AI will generate all the code you need.
+
+================================================================================
+START OF PROMPT (Copy everything below):
+================================================================================
+
+You are a full-stack web developer. Create a complete Flash USDT Tool application
+with the following specifications:
+
+PROJECT REQUIREMENTS:
+- Tech Stack: Pure HTML/CSS/JavaScript frontend + Python stdlib backend
+- Port: 5000
+- Authentication: Shared backend (not localStorage-only) so accounts work across browsers
+- Database: JSON files (data/users.json, data/messages.json)
+- No external dependencies - Python stdlib only
+
+FEATURES REQUIRED:
+
+1. AUTHENTICATION SYSTEM:
+   - Login page (auth.html) with tabbed UI
+   - Register page in same auth.html
+   - Admin modal login (hardcoded: admin@gmail.com / 7041956191)
+   - Session stored in localStorage (per-browser)
+   - User data stored in backend JSON (shared across browsers)
+   - Auth guard on all pages - redirect to login if no session
+
+2. USER DASHBOARD (index.html):
+   - Sidebar navigation with 7 tabs:
+     * Dashboard (stats, quick-send, recent activity, network status)
+     * Flash Sender (full transaction simulator form)
+     * Transaction Log (history with filtering)
+     * Wallets (compatibility guide)
+     * Config (RPC/API settings, config exporter)
+     * Support (contact form)
+     * About (repo info, features, tags)
+   - Responsive design (works on mobile)
+   - Dark theme with green accent (#26d97f) and blue accent2 (#1bb8f5)
+
+3. PAYMENT GATE (payment.html):
+   - $20 USDT activation fee
+   - TRC-20 address: TTtTNtmowK7N6f824NJeAWyU5Qc1k6uwBw
+   - 5-minute countdown timer after copying address
+   - Polls server every 10 seconds for activation status
+   - Shows "Account Activated" when admin flips activation flag
+   - Contact Telegram button: @montesino0
+
+4. ADMIN PANEL (admin.html):
+   - Protected route (requires admin session)
+   - Dashboard tab: user statistics, recent users, pending activation
+   - User management tab: search, activate/deactivate, show all user info
+   - Support inbox tab: read messages, reply to messages, delete messages
+   - Copy buttons for user info (email, phone, password, IP)
+   - Mobile responsive with professional card layout
+
+5. FLASH SENDER SIMULATOR:
+   - Token selector: USDT, BTC, ETH, LTC, DOGE
+   - Network selector: ERC-20, TRC-20, BEP-20, Polygon, Arbitrum, etc.
+   - Recipient address input with validation
+   - Amount input with USD conversion
+   - Duration slider (1-365 days)
+   - Gas settings (collapsible)
+   - Block confirmations (collapsible)
+   - Advanced options (collapsible)
+   - Live transaction preview
+   - Animated transaction progress overlay with steps
+   - Transaction logging (saved in localStorage per user)
+
+6. BACKEND API (server.py):
+   Must have these endpoints:
+   - GET /api/users → Returns all users
+   - GET /api/messages → Returns all messages
+   - POST /api/register → Create user account (capture IP address)
+   - POST /api/login → Authenticate user or admin
+   - POST /api/activate → Activate user account
+   - POST /api/deactivate → Deactivate user account
+   - POST /api/messages → Send support message
+   - POST /api/messages/{id}/reply → Save admin reply
+   - POST /api/messages/{id}/delete → Delete message
+   - All static file serving (HTML, CSS, JS)
+   - CORS headers enabled
+   - JSON persistence with file locking for thread safety
+
+DATA STRUCTURES:
+
+User object:
+{
+  "id": timestamp_in_ms,
+  "email": "user@example.com",
+  "name": "User Name",
+  "password": "plaintext_password",
+  "phone": "+1234567890",
+  "activated": boolean,
+  "ipAddress": "192.168.1.100",
+  "country": "Country Name",
+  "createdAt": "ISO_timestamp_with_Z"
+}
+
+Message object:
+{
+  "id": timestamp_in_ms,
+  "userEmail": "user@example.com",
+  "userName": "User Name",
+  "subject": "Message subject",
+  "body": "Message body",
+  "replied": boolean,
+  "reply": "Admin reply text or empty string",
+  "sentAt": "ISO_timestamp_with_Z"
+}
+
+STYLING REQUIREMENTS:
+- Dark theme: bg #0a0d12, bg2 #0f1318, bg3 #141a22
+- Accent green: #26d97f
+- Accent blue: #1bb8f5
+- Orange: #f7931a
+- Red: #ef4444
+- Text: #e2e8f0
+- Text muted: #7a8899
+- Text dim: #4a5568
+- Font: Inter (Google Fonts)
+- Monospace: JetBrains Mono
+- Border radius: 12px
+- Responsive breakpoints: 1200px, 1024px, 768px, 480px
+
+TEST DATA:
+Create these 5 users in data/users.json:
+1. demo@test.com / DemoPass1! (not activated, Nigeria)
+2. recce@gmail.com / 12345678 (not activated, Nigeria)
+3. bukola@gmail.com / Bukola1234 (activated, Nigeria)
+4. newuser@test.com / test1234 (not activated, Ghana)
+5. pending@test.com / TestPass123 (activated, Nigeria)
+
+HARDCODED VALUES:
+- Admin email: admin@gmail.com
+- Admin password: 7041956191
+- Payment address: TTtTNtmowK7N6f824NJeAWyU5Qc1k6uwBw
+- Telegram support: @montesino0
+- Port: 5000
+
+CRITICAL REQUIREMENTS:
+1. All user data must be shared backend (NOT localStorage-only)
+2. Accounts must work across all browsers once registered
+3. Admin can activate/deactivate users
+4. Flash transactions are simulated (no real transfers)
+5. Mobile responsive design
+6. No external dependencies for backend
+7. Pure vanilla JS frontend (no frameworks)
+8. Clean, professional UI with dark theme
+
+DELIVERABLES NEEDED:
+- server.py (Python backend, ~300 lines)
+- auth.html (Login/Register, ~320 lines)
+- auth.js (Auth utilities, ~160 lines)
+- index.html (Main dashboard, ~900 lines)
+- admin.html (Admin panel, ~600 lines)
+- payment.html (Payment gate, ~400 lines)
+- app.js (Dashboard logic, ~600 lines)
+- style.css (Complete styling, ~1150 lines)
+- data/users.json (5 test users)
+- data/messages.json (empty array)
+
+Once you generate all the code, I will:
+1. Create a new Replit Python project
+2. Copy-paste each file
+3. Create data/ folder and add JSON files
+4. Click Run
+5. Test login with admin@gmail.com / 7041956191
+
+Generate ALL the code files with complete content, properly formatted and ready to copy-paste.
+
+================================================================================
+END OF PROMPT (Paste everything above into ChatGPT/Claude)
+================================================================================
+
+ALTERNATIVE: If using ChatGPT, you can also ask:
+"Build me a complete Flash USDT Tool with the exact specifications above.
+Make it production-ready, mobile responsive, with no external dependencies."
+
+Then ChatGPT will generate all the code files for you!
+
+================================================================================
+HOW TO USE THIS PROMPT:
+================================================================================
+
+1. Copy everything between "START OF PROMPT" and "END OF PROMPT"
+2. Go to ChatGPT (chat.openai.com) or Claude (claude.ai)
+3. Paste the entire prompt
+4. Click Send
+5. AI will generate all 9 files with complete code
+6. Copy each file into your new Replit Python project
+7. Create data/ folder and add users.json + messages.json
+8. Click Run → Done!
+
+The AI will give you an exact replica of the Flash USDT Tool!

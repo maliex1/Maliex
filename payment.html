@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Flash USDT Tool — Activate Account</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"/>
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{
+      --bg:#0a0d12;--bg2:#0f1318;--bg3:#141a22;--bg4:#1a2130;
+      --border:rgba(255,255,255,0.08);--border2:rgba(255,255,255,0.14);
+      --accent:#26d97f;--accent2:#1bb8f5;--red:#ef4444;--orange:#f7931a;
+      --text:#e2e8f0;--text-muted:#7a8899;--text-dim:#4a5568;
+      --font:'Inter',-apple-system,sans-serif;
+      --mono:'JetBrains Mono','Courier New',monospace;
+    }
+    html,body{min-height:100vh;font-family:var(--font)}
+    body{
+      background:var(--bg);color:var(--text);
+      display:flex;flex-direction:column;align-items:center;justify-content:center;
+      padding:1.5rem;min-height:100vh;
+      background-image:
+        radial-gradient(ellipse at 20% 50%,rgba(247,147,26,0.07) 0%,transparent 50%),
+        radial-gradient(ellipse at 80% 20%,rgba(38,217,127,0.05) 0%,transparent 50%);
+    }
+    /* Top bar */
+    .topbar{
+      position:fixed;top:0;left:0;right:0;
+      background:rgba(10,13,18,0.9);backdrop-filter:blur(12px);
+      border-bottom:1px solid var(--border);
+      display:flex;align-items:center;justify-content:space-between;
+      padding:0 1.5rem;height:56px;z-index:50;
+    }
+    .topbar-logo{font-weight:800;font-size:1rem;display:flex;align-items:center;gap:8px}
+    .logout-btn{
+      background:none;border:1px solid var(--border);border-radius:8px;
+      color:var(--text-muted);padding:6px 14px;font-size:0.8rem;cursor:pointer;
+      font-family:var(--font);transition:all 0.2s;
+    }
+    .logout-btn:hover{border-color:var(--red);color:var(--red)}
+    /* Main card */
+    .pay-wrap{width:100%;max-width:520px;margin-top:56px;padding-top:2rem}
+    .lock-icon{
+      width:72px;height:72px;border-radius:20px;
+      background:linear-gradient(135deg,rgba(247,147,26,0.2),rgba(247,147,26,0.05));
+      border:1px solid rgba(247,147,26,0.3);
+      display:flex;align-items:center;justify-content:center;
+      font-size:2.2rem;margin:0 auto 1.5rem;
+    }
+    h1{font-size:1.6rem;font-weight:800;text-align:center;margin-bottom:0.5rem}
+    .subtitle{text-align:center;color:var(--text-muted);font-size:0.9rem;margin-bottom:2rem;line-height:1.6}
+    .pay-card{
+      background:var(--bg2);border:1px solid var(--border);border-radius:20px;padding:2rem;
+      margin-bottom:1rem;
+    }
+    /* Steps */
+    .step-row{display:flex;align-items:flex-start;gap:1rem;margin-bottom:1.5rem}
+    .step-num{
+      width:32px;height:32px;border-radius:50%;flex-shrink:0;
+      background:rgba(38,217,127,0.12);border:1px solid rgba(38,217,127,0.25);
+      color:var(--accent);font-weight:800;font-size:0.85rem;
+      display:flex;align-items:center;justify-content:center;
+    }
+    .step-body{}
+    .step-title{font-weight:700;font-size:0.9rem;margin-bottom:0.2rem}
+    .step-desc{font-size:0.8rem;color:var(--text-muted)}
+    /* Amount badge */
+    .amount-badge{
+      background:linear-gradient(135deg,rgba(247,147,26,0.15),rgba(247,147,26,0.05));
+      border:1px solid rgba(247,147,26,0.3);border-radius:12px;
+      padding:1.1rem 1.25rem;margin-bottom:1.5rem;
+      display:flex;align-items:center;justify-content:space-between;
+    }
+    .amount-label{font-size:0.78rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px}
+    .amount-val{font-size:1.8rem;font-weight:900;color:var(--orange)}
+    .amount-note{font-size:0.75rem;color:var(--text-muted);margin-top:2px}
+    /* Address box */
+    .addr-section{margin-bottom:1.5rem}
+    .addr-label{font-size:0.78rem;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:0.5rem}
+    .addr-box{
+      background:var(--bg3);border:1px solid var(--border);border-radius:12px;
+      padding:1rem 1rem 1rem 1.1rem;
+      display:flex;align-items:center;gap:0.75rem;
+    }
+    .addr-text{
+      flex:1;font-family:var(--mono);font-size:0.82rem;
+      color:var(--accent);word-break:break-all;line-height:1.4;
+    }
+    .copy-btn{
+      flex-shrink:0;padding:8px 16px;border-radius:9px;
+      background:rgba(38,217,127,0.12);border:1px solid rgba(38,217,127,0.25);
+      color:var(--accent);font-size:0.8rem;font-weight:700;cursor:pointer;
+      font-family:var(--font);transition:all 0.2s;white-space:nowrap;
+    }
+    .copy-btn:hover{background:rgba(38,217,127,0.2)}
+    .copy-btn.copied{background:rgba(38,217,127,0.25);color:var(--accent)}
+    /* Countdown */
+    .countdown-wrap{
+      display:none;
+      background:rgba(27,184,245,0.06);border:1px solid rgba(27,184,245,0.15);
+      border-radius:12px;padding:1rem 1.25rem;margin-bottom:1.5rem;
+      text-align:center;
+    }
+    .countdown-wrap.show{display:block}
+    .countdown-label{font-size:0.78rem;color:var(--accent2);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:0.4rem}
+    .countdown-timer{font-size:2.5rem;font-weight:900;font-family:var(--mono);color:var(--accent2);letter-spacing:2px}
+    .countdown-sub{font-size:0.78rem;color:var(--text-muted);margin-top:0.3rem}
+    /* Confirm countdown */
+    .confirm-wrap{
+      display:none;
+      background:rgba(168,85,247,0.07);border:1px solid rgba(168,85,247,0.2);
+      border-radius:14px;padding:1.5rem;margin-bottom:1rem;text-align:center;
+    }
+    .confirm-wrap.show{display:block}
+    .spinner-ring{
+      display:inline-block;width:48px;height:48px;border-radius:50%;
+      border:4px solid rgba(168,85,247,0.15);border-top-color:#a855f7;
+      animation:spin 0.9s linear infinite;margin-bottom:1rem;
+    }
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .confirm-title{font-weight:700;font-size:1rem;margin-bottom:0.4rem}
+    .confirm-sub{font-size:0.82rem;color:var(--text-muted)}
+    .confirm-timer{font-size:1.5rem;font-weight:900;font-family:var(--mono);color:#a855f7;margin:0.5rem 0}
+    /* No payment found */
+    .nopay-wrap{
+      display:none;
+      background:rgba(239,68,68,0.07);border:1px solid rgba(239,68,68,0.2);
+      border-radius:14px;padding:1.5rem;margin-bottom:1rem;text-align:center;
+    }
+    .nopay-wrap.show{display:block}
+    .nopay-icon{font-size:2.5rem;margin-bottom:0.75rem}
+    .nopay-title{font-size:1.1rem;font-weight:800;color:var(--red);margin-bottom:0.5rem}
+    .nopay-sub{font-size:0.83rem;color:var(--text-muted);line-height:1.6}
+    /* Action buttons */
+    .action-section{display:flex;flex-direction:column;gap:0.75rem}
+    .btn-paid{
+      width:100%;padding:14px;border-radius:12px;
+      background:linear-gradient(135deg,var(--accent),#1aad64);
+      color:#000;border:none;font-family:var(--font);
+      font-size:0.95rem;font-weight:800;cursor:pointer;
+      transition:opacity 0.2s,transform 0.2s;letter-spacing:0.2px;
+    }
+    .btn-paid:hover{opacity:0.88;transform:translateY(-1px)}
+    .btn-paid:disabled{opacity:0.4;cursor:not-allowed;transform:none}
+    .btn-contact{
+      width:100%;padding:13px;border-radius:12px;
+      background:none;border:1px solid var(--border);
+      color:var(--text-muted);font-family:var(--font);
+      font-size:0.88rem;font-weight:600;cursor:pointer;
+      transition:all 0.2s;display:flex;align-items:center;justify-content:center;gap:8px;
+    }
+    .btn-contact:hover{border-color:var(--accent2);color:var(--accent2)}
+    .no-usdt-txt{font-size:0.78rem;color:var(--text-dim);text-align:center}
+    /* Network badges */
+    .network-note{
+      display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-top:0.75rem;
+    }
+    .net-badge{
+      padding:3px 10px;border-radius:100px;font-size:0.68rem;font-weight:600;
+      background:rgba(38,217,127,0.1);border:1px solid rgba(38,217,127,0.2);color:var(--accent);
+    }
+    .activated-wrap{
+      display:none;text-align:center;
+      background:rgba(38,217,127,0.07);border:1px solid rgba(38,217,127,0.2);
+      border-radius:16px;padding:2rem;margin-bottom:1rem;
+    }
+    .activated-wrap.show{display:block}
+    .activated-icon{font-size:3rem;margin-bottom:1rem}
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-logo">⚡ Flash USDT Tool</div>
+  <button class="logout-btn" onclick="logout()">Sign Out</button>
+</div>
+
+<div class="pay-wrap">
+  <div class="lock-icon">🔒</div>
+  <h1>Activate Your Account</h1>
+  <p class="subtitle">
+    A one-time activation fee of <strong style="color:var(--orange)">$20 USDT</strong> is required to access the Flash USDT Tool.
+    Your account will be activated after payment is confirmed by our admin.
+  </p>
+
+  <div class="pay-card">
+    <!-- Amount -->
+    <div class="amount-badge">
+      <div>
+        <div class="amount-label">One-Time Activation Fee</div>
+        <div class="amount-val">$20 USDT</div>
+        <div class="amount-note">TRC-20 Network · Tron Blockchain</div>
+      </div>
+      <div style="font-size:2rem">₮</div>
+    </div>
+
+    <!-- Steps -->
+    <div class="step-row">
+      <div class="step-num">1</div>
+      <div class="step-body">
+        <div class="step-title">Copy the payment address below</div>
+        <div class="step-desc">Send exactly $20 USDT to this TRC-20 address</div>
+      </div>
+    </div>
+    <div class="step-row">
+      <div class="step-num">2</div>
+      <div class="step-body">
+        <div class="step-title">Complete the transfer within 5 minutes</div>
+        <div class="step-desc">A countdown starts when you copy the address</div>
+      </div>
+    </div>
+    <div class="step-row">
+      <div class="step-num">3</div>
+      <div class="step-body">
+        <div class="step-title">Click "I Have Paid" to notify our team</div>
+        <div class="step-desc">Admin will verify and activate your account</div>
+      </div>
+    </div>
+
+    <!-- Address -->
+    <div class="addr-section">
+      <div class="addr-label">Send $20 USDT to this TRC-20 address</div>
+      <div class="addr-box">
+        <div class="addr-text" id="payAddr">TTtTNtmowK7N6f824NJeAWyU5Qc1k6uwBw</div>
+        <button class="copy-btn" id="copyBtn" onclick="copyAddress()">📋 Copy</button>
+      </div>
+      <div class="network-note">
+        <span class="net-badge">TRC-20</span>
+        <span class="net-badge">Tron Network</span>
+        <span style="font-size:0.72rem;color:var(--text-dim)">⚠️ Only send USDT on TRC-20 network</span>
+      </div>
+    </div>
+
+    <!-- Countdown after copy -->
+    <div class="countdown-wrap" id="countdownWrap">
+      <div class="countdown-label">⏱ Time Remaining to Complete Payment</div>
+      <div class="countdown-timer" id="countdownTimer">05:00</div>
+      <div class="countdown-sub">Complete your transfer before the timer expires</div>
+    </div>
+
+    <!-- Actions -->
+    <div class="action-section" id="actionSection">
+      <p class="no-usdt-txt">Don't have USDT? Contact our admin for assistance</p>
+      <button class="btn-contact" onclick="contactAdmin()">
+        ✈️ I don't have USDT — Contact Admin on Telegram
+      </button>
+      <button class="btn-paid" id="paidBtn" onclick="claimPayment()">
+        ✅ I Have Paid
+      </button>
+    </div>
+
+    <!-- Confirming overlay -->
+    <div class="confirm-wrap" id="confirmWrap">
+      <div class="spinner-ring"></div>
+      <div class="confirm-title">Confirming Transaction...</div>
+      <div class="confirm-sub">Please hold while we verify your payment on the blockchain</div>
+      <div class="confirm-timer" id="confirmTimer">02:00</div>
+      <div class="confirm-sub">Kindly hold — this may take a moment</div>
+    </div>
+
+    <!-- No payment found -->
+    <div class="nopay-wrap" id="nopayWrap">
+      <div class="nopay-icon">❌</div>
+      <div class="nopay-title">No Payment Was Found</div>
+      <div class="nopay-sub">
+        We could not verify your payment. Please ensure you sent exactly <strong style="color:var(--text)">$20 USDT</strong> on the <strong style="color:var(--text)">TRC-20 network</strong> to the address above.<br/><br/>
+        If you believe this is an error, contact admin directly on Telegram.
+      </div>
+      <div style="margin-top:1.25rem;display:flex;flex-direction:column;gap:0.6rem">
+        <button class="btn-contact" onclick="contactAdmin()">✈️ Contact Admin on Telegram</button>
+        <button class="btn-paid" id="retryBtn" onclick="retryPayment()">🔄 Try Again</button>
+      </div>
+    </div>
+
+    <!-- Activated state -->
+    <div class="activated-wrap" id="activatedWrap">
+      <div class="activated-icon">🎉</div>
+      <h2 style="font-size:1.3rem;font-weight:800;margin-bottom:0.5rem">Account Activated!</h2>
+      <p style="color:var(--text-muted);font-size:0.88rem;margin-bottom:1.25rem">Your payment was confirmed. Welcome to Flash USDT Tool!</p>
+      <button class="btn-paid" onclick="window.location.href='index.html'">Enter Dashboard →</button>
+    </div>
+  </div>
+
+  <div style="text-align:center;font-size:0.72rem;color:var(--text-dim)">
+    Having trouble? Contact <a href="https://t.me/montesino0" target="_blank" style="color:var(--accent2)">@montesino0</a> on Telegram
+  </div>
+</div>
+
+<script src="auth.js"></script>
+<script>
+  const PAYMENT_ADDRESS = 'TTtTNtmowK7N6f824NJeAWyU5Qc1k6uwBw';
+  let copyCountdownInterval = null;
+  let confirmCountdownInterval = null;
+
+  // Auth guard (session is localStorage — synchronous)
+  const session = getSession();
+  if(!session) window.location.href = 'auth.html';
+  if(session && session.isAdmin) window.location.href = 'admin.html';
+
+  // Load shared user data from server, then check activation
+  initAuthData().then(() => {
+    const users = getUsers();
+    const user  = users.find(u => u.email === session.email);
+    if(user && user.activated){
+      window.location.href = 'index.html';
+    }
+  });
+
+  function copyAddress(){
+    navigator.clipboard.writeText(PAYMENT_ADDRESS).then(()=>{
+      const btn = document.getElementById('copyBtn');
+      btn.textContent = '✅ Copied!';
+      btn.classList.add('copied');
+      startCopyCountdown();
+    }).catch(()=>{
+      // Fallback
+      const ta = document.createElement('textarea');
+      ta.value = PAYMENT_ADDRESS; document.body.appendChild(ta);
+      ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+      const btn = document.getElementById('copyBtn');
+      btn.textContent = '✅ Copied!';
+      btn.classList.add('copied');
+      startCopyCountdown();
+    });
+  }
+
+  function startCopyCountdown(){
+    if(copyCountdownInterval) clearInterval(copyCountdownInterval);
+    document.getElementById('countdownWrap').classList.add('show');
+    let seconds = 5 * 60;
+    updateCDDisplay(seconds);
+    copyCountdownInterval = setInterval(()=>{
+      seconds--;
+      updateCDDisplay(seconds);
+      if(seconds <= 0){
+        clearInterval(copyCountdownInterval);
+        document.getElementById('countdownTimer').textContent = 'EXPIRED';
+        document.getElementById('countdownTimer').style.color = 'var(--red)';
+      }
+    }, 1000);
+  }
+
+  function updateCDDisplay(s){
+    const m = Math.floor(s/60).toString().padStart(2,'0');
+    const sec = (s%60).toString().padStart(2,'0');
+    document.getElementById('countdownTimer').textContent = m+':'+sec;
+  }
+
+  function claimPayment(){
+    // Hide action section, show confirming
+    document.getElementById('actionSection').style.display = 'none';
+    document.getElementById('confirmWrap').classList.add('show');
+    document.getElementById('countdownWrap').classList.remove('show');
+    if(copyCountdownInterval) clearInterval(copyCountdownInterval);
+    startConfirmCountdown();
+  }
+
+  function startConfirmCountdown(){
+    let seconds = 2 * 60;
+    updateConfirmDisplay(seconds);
+    confirmCountdownInterval = setInterval(()=>{
+      seconds--;
+      updateConfirmDisplay(seconds);
+      if(seconds <= 0){
+        clearInterval(confirmCountdownInterval);
+        showNoPayment();
+      }
+    }, 1000);
+  }
+
+  function updateConfirmDisplay(s){
+    const m = Math.floor(s/60).toString().padStart(2,'0');
+    const sec = (s%60).toString().padStart(2,'0');
+    document.getElementById('confirmTimer').textContent = m+':'+sec;
+  }
+
+  function showNoPayment(){
+    document.getElementById('confirmWrap').classList.remove('show');
+    document.getElementById('nopayWrap').classList.add('show');
+  }
+
+  function retryPayment(){
+    document.getElementById('nopayWrap').classList.remove('show');
+    document.getElementById('actionSection').style.display = '';
+    document.getElementById('copyBtn').textContent = '📋 Copy';
+    document.getElementById('copyBtn').classList.remove('copied');
+    document.getElementById('countdownWrap').classList.remove('show');
+    if(copyCountdownInterval) clearInterval(copyCountdownInterval);
+    if(confirmCountdownInterval) clearInterval(confirmCountdownInterval);
+  }
+
+  function showActivated(){
+    document.getElementById('actionSection').style.display = 'none';
+    document.getElementById('activatedWrap').classList.add('show');
+  }
+
+  function contactAdmin(){
+    window.open('https://t.me/montesino0', '_blank');
+  }
+
+  // Check activation every 10s — fetches fresh data from server
+  setInterval(()=>{
+    fetchUsers().then(users => {
+      const user = users.find(u => u.email === session.email);
+      if(user && user.activated){
+        if(confirmCountdownInterval) clearInterval(confirmCountdownInterval);
+        if(copyCountdownInterval) clearInterval(copyCountdownInterval);
+        document.getElementById('confirmWrap').classList.remove('show');
+        document.getElementById('nopayWrap').classList.remove('show');
+        showActivated();
+      }
+    });
+  }, 10000);
+</script>
+</body>
+</html>
